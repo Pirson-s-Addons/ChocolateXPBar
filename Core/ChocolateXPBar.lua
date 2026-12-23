@@ -95,6 +95,73 @@ local function StyleBar(status, rested, owner)
     Paint(bar)
 end
 
+-- ==========================================
+-- MORDISCO Y MIGAS AL GANAR EXPERIENCIA
+-- ==========================================
+-- Texturas de _project/tools/gen_chocolate_bite.py. El mordisco va pegado al final del
+-- relleno, asi que lo sigue mientras el juego anima la barra.
+local EAT_TIME, CRUMBS, GRAVITY = 0.9, 8, 260
+local CRUMB_COLOR = {
+    MILK = { 0.61, 0.39, 0.25 }, DARK = { 0.35, 0.23, 0.17 },
+    WHITE = { 1.00, 0.88, 0.72 }, RUBY = { 0.76, 0.41, 0.50 }, PRALINE = { 0.93, 0.75, 0.52 },
+}
+
+local function CreateEater(bar)
+    local eater = CreateFrame("Frame", nil, bar.status)
+    eater:SetAllPoints(bar.status)
+    eater.bite = eater:CreateTexture(nil, "ARTWORK")
+    eater.bite:SetTexture(IMG .. "bite")
+    eater.crumbs = {}
+    for i = 1, CRUMBS do
+        eater.crumbs[i] = eater:CreateTexture(nil, "OVERLAY")
+        eater.crumbs[i]:SetTexture(IMG .. "crumb")
+    end
+    eater:Hide()
+    eater:SetScript("OnUpdate", function(self, elapsed)
+        self.time = self.time + elapsed
+        if self.time >= EAT_TIME then return self:Hide() end
+        local fade = math.min(1, 2 * (1 - self.time / EAT_TIME))
+        self.bite:SetAlpha(fade)
+        for _, crumb in ipairs(self.crumbs) do
+            crumb:SetAlpha(fade)
+            crumb:SetPoint("CENTER", bar.status, "LEFT", self.edge + crumb.vx * self.time,
+                crumb.vy * self.time - GRAVITY * self.time ^ 2 / 2)
+        end
+    end)
+    return eater
+end
+
+local function Eat(bar)
+    local fill = bar.status:GetStatusBarTexture()
+    if not fill or not bar.status:IsVisible() then return end
+    bar.eater = bar.eater or CreateEater(bar)
+    local eater, height = bar.eater, bar.status:GetHeight()
+    eater.time, eater.edge = 0, fill:GetWidth()
+    eater.bite:ClearAllPoints()
+    eater.bite:SetPoint("RIGHT", fill, "RIGHT")
+    eater.bite:SetWidth(height * 0.7)
+    eater.bite:SetHeight(height)
+    local color = CRUMB_COLOR[ChocolateXPBarDB.fill]
+    for _, crumb in ipairs(eater.crumbs) do
+        local size = math.random(3, 7)
+        crumb:SetWidth(size)
+        crumb:SetHeight(size)
+        crumb:SetVertexColor(color[1], color[2], color[3])
+        crumb.vx, crumb.vy = math.random(-45, 45), math.random(30, 110)
+    end
+    eater:Show()
+end
+
+local lastXP, lastMax
+local function OnXP()
+    local xp, max = UnitXP("player"), UnitXPMax("player")
+    -- Al subir de nivel la experiencia baja, pero el maximo cambia
+    if lastXP and (xp > lastXP or max ~= lastMax) then
+        for _, bar in ipairs(bars) do Eat(bar) end
+    end
+    lastXP, lastMax = xp, max
+end
+
 local function SetAlphaAll(textures, alpha)
     for _, texture in ipairs(textures) do texture:SetAlpha(alpha) end
 end
@@ -180,6 +247,7 @@ end
 local loader = CreateFrame("Frame")
 loader:RegisterEvent("ADDON_LOADED")
 loader:RegisterEvent("PLAYER_LOGIN")
+loader:RegisterEvent("PLAYER_XP_UPDATE")
 loader:SetScript("OnEvent", function(_, event, addon)
     if event == "ADDON_LOADED" then
         if addon == ns.NAME then
@@ -188,5 +256,6 @@ loader:SetScript("OnEvent", function(_, event, addon)
         end
         return
     end
-    HookBars()
+    if event == "PLAYER_LOGIN" then HookBars() end
+    OnXP()
 end)

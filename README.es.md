@@ -24,6 +24,8 @@
 
 Convierte la barra de experiencia de World of Warcraft en una tableta de chocolate, en todas las versiones del juego. Cada una de sus 20 divisiones es una onza, sobre un molde vacío. El chocolate lo pinta Blizzard: sale de la textura de chocolate de San Valentín del propio juego.
 
+Cada vez que ganas experiencia, la barra se lleva un mordisco y suelta migas.
+
 ## Uso
 
 Abre las opciones con `/cxb` para elegir el chocolate de la barra y el de tu bonus de descanso: con leche, negro, blanco, rubí o praliné.
